@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Login - Teste Direto</title>
+    
+    <!-- Google Sign-In API -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .google-signin-container {
+            margin: 30px 0;
+        }
+
+        .server-check {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .server-status {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .server-status.online {
+            color: #28a745;
+        }
+
+        .server-status.offline {
+            color: #dc3545;
+        }
+
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .instructions h3 {
+            color: #1565c0;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            color: #1976d2;
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin: 8px 0;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: left;
+            font-family: monospace;
+            font-size: 0.9rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Google Login Direto</h1>
+            <p>Teste usando Google Sign-In API oficial</p>
+        </div>
+
+        <div class="server-check">
+            <div id="server-status" class="server-status offline">🔴 Verificando servidor...</div>
+            <div>Endpoint: http://localhost:8080/google-auth/verify</div>
+        </div>
+
+        <div id="status-message" class="status info">
+            Aguardando verificação do servidor...
+        </div>
+
+        <div class="google-signin-container">
+            <div id="g_id_onload"
+                 data-client_id="750484993221-u3vv73n4d6oam38qeqb0otbdvp7dfp3i.apps.googleusercontent.com"
+                 data-context="signin"
+                 data-ux_mode="popup"
+                 data-callback="handleCredentialResponse"
+                 data-auto_prompt="false">
+            </div>
+            
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-shape="rectangular"
+                 data-theme="outline"
+                 data-text="signin_with"
+                 data-size="large"
+                 data-logo_alignment="left">
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 Como Funciona:</h3>
+            <ol>
+                <li>Aguarde o servidor ficar online (🟢)</li>
+                <li>Clique no botão "Sign in with Google"</li>
+                <li>Selecione sua conta Google</li>
+                <li>Veja o resultado da autenticação abaixo</li>
+            </ol>
+        </div>
+
+        <div id="result" class="result hidden">
+            <strong>Resultado:</strong>
+            <pre id="result-content"></pre>
+        </div>
+    </div>
+
+    <script>
+        // Verificar status do servidor
+        async function checkServerStatus() {
+            const statusElement = document.getElementById('server-status');
+            const messageElement = document.getElementById('status-message');
+            
+            try {
+                const response = await fetch('http://localhost:8080/oauth2/config');
+                if (response.ok) {
+                    statusElement.textContent = '🟢 Servidor Online';
+                    statusElement.className = 'server-status online';
+                    messageElement.textContent = 'Servidor online! Clique no botão Google para testar.';
+                    messageElement.className = 'status success';
+                } else {
+                    throw new Error('Server error');
+                }
+            } catch (error) {
+                statusElement.textContent = '🔴 Servidor Offline';
+                statusElement.className = 'server-status offline';
+                messageElement.textContent = 'Servidor offline. Inicie o back-end com: ./mvnw spring-boot:run';
+                messageElement.className = 'status error';
+            }
+        }
+
+        // Callback do Google Sign-In
+        async function handleCredentialResponse(response) {
+            console.log('Google credential received:', response);
+            
+            const messageElement = document.getElementById('status-message');
+            const resultElement = document.getElementById('result');
+            const resultContent = document.getElementById('result-content');
+            
+            messageElement.textContent = 'Processando login com Google...';
+            messageElement.className = 'status info';
+            
+            try {
+                // Enviar credential para o back-end
+                const backendResponse = await fetch('http://localhost:8080/google-auth/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        credential: response.credential
+                    })
+                });
+
+                const result = await backendResponse.json();
+                
+                // Mostrar resultado
+                resultElement.classList.remove('hidden');
+                resultContent.textContent = JSON.stringify(result, null, 2);
+                
+                if (result.success) {
+                    messageElement.textContent = `✅ Login realizado com sucesso! Bem-vindo, ${result.nome}`;
+                    messageElement.className = 'status success';
+                    
+                    // Salvar token no sessionStorage
+                    sessionStorage.setItem('auth_token', result.token);
+                    sessionStorage.setItem('user_info', JSON.stringify({
+                        email: result.email,
+                        nome: result.nome,
+                        role: result.role
+                    }));
+                    
+                } else {
+                    messageElement.textContent = `❌ Erro: ${result.error}`;
+                    messageElement.className = 'status error';
+                }
+                
+            } catch (error) {
+                console.error('Erro ao processar login:', error);
+                messageElement.textContent = `❌ Erro de conexão: ${error.message}`;
+                messageElement.className = 'status error';
+                
+                resultElement.classList.remove('hidden');
+                resultContent.textContent = `Erro: ${error.message}`;
+            }
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            checkServerStatus();
+            
+            // Verificar a cada 5 segundos se o servidor está online
+            setInterval(checkServerStatus, 5000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Sistema de Autenticação Avançado - Teste Completo</title>
+    
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'none';
+        script-src 'self' 'unsafe-inline' 'unsafe-eval';
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        img-src 'self' data: https://developers.google.com;
+        connect-src 'self' http://localhost:8080 http://127.0.0.1:8080;
+        font-src 'self' https://fonts.gstatic.com;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'self';
+    ">
+    
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .advanced-features {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .feature-card h4 {
+            margin: 0 0 10px 0;
+            color: #fff;
+        }
+        
+        .feature-card p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .token-display {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+        }
+        
+        .token-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .token-section {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .token-section h5 {
+            margin: 0 0 5px 0;
+            color: #495057;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-valid { background-color: #28a745; }
+        .status-invalid { background-color: #dc3545; }
+        .status-unknown { background-color: #ffc107; }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn.primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .action-btn.success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .action-btn.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .action-btn.danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .login-history {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        
+        .history-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-status {
+            font-weight: bold;
+        }
+        
+        .history-status.success { color: #28a745; }
+        .history-status.failed { color: #dc3545; }
+        
+        .validation-feedback {
+            margin-top: 5px;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .validation-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .validation-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .password-strength {
+            margin-top: 10px;
+        }
+        
+        .strength-bar {
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .strength-fill {
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .strength-weak { background: #dc3545; width: 25%; }
+        .strength-fair { background: #ffc107; width: 50%; }
+        .strength-good { background: #17a2b8; width: 75%; }
+        .strength-strong { background: #28a745; width: 100%; }
+        
+        .email-validation {
+            margin-top: 5px;
+            font-size: 12px;
+        }
+        
+        .email-valid { color: #28a745; }
+        .email-invalid { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔧 Sistema de Autenticação Avançado</h1>
+            <p>Interface completa para teste de todas as funcionalidades implementadas</p>
+            <div class="server-status">
+                <span id="server-status">🔴 Verificando servidor...</span>
+                <span class="base-url">http://localhost:8080</span>
+            </div>
+        </header>
+
+        <!-- Funcionalidades Avançadas -->
+        <div class="advanced-features">
+            <h3>🚀 Funcionalidades Avançadas Implementadas</h3>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>🔄 Refresh Tokens</h4>
+                    <p>Renovação automática de JWT sem necessidade de novo login</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🚪 Logout Avançado</h4>
+                    <p>Blacklist de tokens e logout de todos os dispositivos</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📊 Logs de Atividade</h4>
+                    <p>Histórico completo de logins e tentativas de acesso</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔍 Status de Token</h4>
+                    <p>Verificação em tempo real da validade dos tokens</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔒 Validação Avançada</h4>
+                    <p>Senhas seguras e validação robusta de email</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📧 Verificação de Email</h4>
+                    <p>Sistema completo de verificação e reset de senha</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Global -->
+        <div id="global-status" class="status-container"></div>
+        
+        <!-- Status de Autenticação -->
+        <div id="auth-status" class="auth-status-container"></div>
+
+        <!-- Navegação por Endpoints -->
+        <nav class="endpoint-nav">
+            <button onclick="showEndpoint('register', this)" class="endpoint-btn active">POST /auth/register</button>
+            <button onclick="showEndpoint('login', this)" class="endpoint-btn">POST /auth/login</button>
+            <button onclick="showEndpoint('google-oauth', this)" class="endpoint-btn google-btn">🔗 Google OAuth2</button>
+            <button onclick="showEndpoint('refresh-token', this)" class="endpoint-btn">🔄 POST /auth/refresh-token</button>
+            <button onclick="showEndpoint('logout', this)" class="endpoint-btn">🚪 POST /auth/logout</button>
+            <button onclick="showEndpoint('token-status', this)" class="endpoint-btn">🔍 GET /auth/token-status</button>
+            <button onclick="showEndpoint('login-history', this)" class="endpoint-btn">📊 GET /auth/login-history</button>
+            <button onclick="showEndpoint('logout-all', this)" class="endpoint-btn">🚪 POST /auth/logout-all-devices</button>
+            <button onclick="showEndpoint('email-verification', this)" class="endpoint-btn">📧 Email Verification</button>
+            <button onclick="showEndpoint('password-reset', this)" class="endpoint-btn">🔑 Password Reset</button>
+        </nav>
+
+        <!-- ENDPOINT: /auth/register -->
+        <section id="register-endpoint" class="endpoint-section">
+            <div class="endpoint-header">
+                <h2>POST /auth/register</h2>
+                <span class="dto-info">DTO: UsuarioDTO com validações avançadas</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="register-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>nome <span class="required">*</span></label>
+                            <input type="text" name="nome" required placeholder="Nome completo do usuário">
+                        </div>
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com" onblur="validateEmail(this)">
+                            <div id="email-validation" class="email-validation"></div>
+                        </div>
+                        <div class="field-group">
+                            <label>senha <span class="required">*</span></label>
+                            <input type="password" name="senha" required placeholder="Senha do usuário" oninput="validatePassword(this)">
+                            <div id="password-strength" class="password-strength"></div>
+                        </div>
+                        <div class="field-group">
+                            <label>role</label>
+                            <select name="role">
+                                <option value="USUARIO">USUARIO</option>
+                                <option value="ADMIN">ADMIN</option>
+                            </select>
+                            <small>Opcional - padrão: USUARIO</small>
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="register-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="register-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/login -->
+        <section id="login-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /auth/login</h2>
+                <span class="dto-info">DTO: UsuarioDTO (apenas email e senha)</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="login-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <div class="field-group">
+                            <label>senha <span class="required">*</span></label>
+                            <input type="password" name="senha" required placeholder="Senha do usuário">
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="login-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="login-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                    
+                    <!-- Token Display -->
+                    <div id="token-display" style="display: none;">
+                        <h4>🔑 Tokens Recebidos</h4>
+                        <div class="token-info">
+                            <div class="token-section">
+                                <h5>JWT Token</h5>
+                                <div id="jwt-token" class="token-display"></div>
+                            </div>
+                            <div class="token-section">
+                                <h5>Refresh Token</h5>
+                                <div id="refresh-token" class="token-display"></div>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="action-btn primary" onclick="checkTokenStatus()">🔍 Verificar Status</button>
+                            <button class="action-btn warning" onclick="refreshToken()">🔄 Renovar Token</button>
+                            <button class="action-btn danger" onclick="logout()">🚪 Logout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: Google OAuth2 -->
+        <section id="google-oauth-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🔗 Google OAuth2 Login</h2>
+                <span class="dto-info">Login automático com Google</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Login com Google</h3>
+                    <div class="oauth-info">
+                        <p>Clique no botão abaixo para fazer login com sua conta Google:</p>
+                        <button onclick="initiateGoogleLogin()" class="google-login-btn">
+                            <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google" class="google-logo">
+                            Fazer Login com Google
+                        </button>
+                        
+                        <div class="oauth-steps">
+                            <h4>🔄 Fluxo do Processo:</h4>
+                            <ol>
+                                <li>Clique no botão acima</li>
+                                <li>Será redirecionado para o Google</li>
+                                <li>Faça login na sua conta Google</li>
+                                <li>Autorize a aplicação</li>
+                                <li>Retorne automaticamente com token JWT</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="google-oauth-response" class="response-content">
+                        <p class="no-response">Clique no botão Google para iniciar o fluxo OAuth2</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/refresh-token -->
+        <section id="refresh-token-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🔄 POST /auth/refresh-token</h2>
+                <span class="dto-info">DTO: RefreshTokenDTO</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="refresh-token-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>refreshToken <span class="required">*</span></label>
+                            <textarea name="refreshToken" required placeholder="Cole aqui o refresh token" rows="3"></textarea>
+                            <small>Refresh token obtido no login</small>
+                        </div>
+                        <button type="submit" class="test-btn">🔄 Renovar Token</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="refresh-token-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="refresh-token-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/logout -->
+        <section id="logout-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🚪 POST /auth/logout</h2>
+                <span class="dto-info">Header: Authorization Bearer Token</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request</h3>
+                    <div class="field-group">
+                        <label>Authorization Header</label>
+                        <input type="text" id="logout-token" placeholder="Bearer eyJhbGciOiJIUzI1Ni..." readonly>
+                        <small>Token JWT atual será usado automaticamente</small>
+                    </div>
+                    <button onclick="logout()" class="test-btn danger">🚪 Fazer Logout</button>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="logout-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/token-status -->
+        <section id="token-status-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🔍 GET /auth/token-status</h2>
+                <span class="dto-info">Header: Authorization Bearer Token</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request</h3>
+                    <div class="field-group">
+                        <label>Authorization Header</label>
+                        <input type="text" id="status-token" placeholder="Bearer eyJhbGciOiJIUzI1Ni..." readonly>
+                        <small>Token JWT atual será usado automaticamente</small>
+                    </div>
+                    <button onclick="checkTokenStatus()" class="test-btn primary">🔍 Verificar Status</button>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="token-status-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/login-history -->
+        <section id="login-history-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>📊 GET /auth/login-history</h2>
+                <span class="dto-info">Header: Authorization Bearer Token</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request</h3>
+                    <div class="field-group">
+                        <label>Authorization Header</label>
+                        <input type="text" id="history-token" placeholder="Bearer eyJhbGciOiJIUzI1Ni..." readonly>
+                        <small>Token JWT atual será usado automaticamente</small>
+                    </div>
+                    <button onclick="getLoginHistory()" class="test-btn primary">📊 Obter Histórico</button>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="login-history-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/logout-all-devices -->
+        <section id="logout-all-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🚪 POST /auth/logout-all-devices</h2>
+                <span class="dto-info">Header: Authorization Bearer Token</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request</h3>
+                    <div class="field-group">
+                        <label>Authorization Header</label>
+                        <input type="text" id="logout-all-token" placeholder="Bearer eyJhbGciOiJIUzI1Ni..." readonly>
+                        <small>Token JWT atual será usado automaticamente</small>
+                    </div>
+                    <button onclick="logoutAllDevices()" class="test-btn danger">🚪 Logout de Todos os Dispositivos</button>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="logout-all-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: Email Verification -->
+        <section id="email-verification-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>📧 Email Verification</h2>
+                <span class="dto-info">Sistema completo de verificação de email</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Verificação de Email</h3>
+                    <form id="verify-email-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <div class="field-group">
+                            <label>token <span class="required">*</span></label>
+                            <input type="text" name="token" required placeholder="123456" maxlength="6" pattern="[0-9]{6}">
+                            <small>Token de 6 dígitos enviado por email</small>
+                        </div>
+                        <button type="submit" class="test-btn">✅ Verificar Email</button>
+                    </form>
+                    
+                    <hr style="margin: 20px 0;">
+                    
+                    <h3>Reenviar Verificação</h3>
+                    <form id="resend-verification-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <button type="submit" class="test-btn">📧 Reenviar Verificação</button>
+                    </form>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="email-verification-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: Password Reset -->
+        <section id="password-reset-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🔑 Password Reset</h2>
+                <span class="dto-info">Sistema completo de reset de senha</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Solicitar Reset de Senha</h3>
+                    <form id="request-password-reset-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <button type="submit" class="test-btn">🔑 Solicitar Reset</button>
+                    </form>
+                    
+                    <hr style="margin: 20px 0;">
+                    
+                    <h3>Resetar Senha</h3>
+                    <form id="reset-password-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <div class="field-group">
+                            <label>token <span class="required">*</span></label>
+                            <input type="text" name="token" required placeholder="123456" maxlength="6" pattern="[0-9]{6}">
+                            <small>Token de 6 dígitos enviado por email</small>
+                        </div>
+                        <div class="field-group">
+                            <label>novaSenha <span class="required">*</span></label>
+                            <input type="password" name="novaSenha" required placeholder="Nova senha" oninput="validatePassword(this)">
+                            <div id="reset-password-strength" class="password-strength"></div>
+                        </div>
+                        <button type="submit" class="test-btn">🔑 Resetar Senha</button>
+                    </form>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="password-reset-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Log de Requisições -->
+        <section class="log-section">
+            <div class="log-header">
+                <h3>📊 Log de Requisições</h3>
+                <button onclick="clearLog()" class="clear-btn">Limpar Log</button>
+            </div>
+            <div id="request-log" class="log-content"></div>
+        </section>
+    </div>
+
+    <script src="script-advanced.js"></script>
+</body>
+</html>

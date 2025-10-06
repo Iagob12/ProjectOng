@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validador de Endpoints - Sistema de Autenticação</title>
+    
+    <!-- Content Security Policy ULTRA RESTRITIVO para bloquear extensões -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'none';
+        script-src 'self' 'unsafe-inline' 'unsafe-eval';
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        img-src 'self' data: https://developers.google.com;
+        connect-src 'self' http://localhost:8080 http://127.0.0.1:8080;
+        font-src 'self' https://fonts.gstatic.com;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'self';
+    ">
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔧 Validador de Endpoints de Autenticação</h1>
+            <p>Interface para teste direto dos endpoints do back-end</p>
+            <div class="server-status">
+                <span id="server-status">🔴 Verificando servidor...</span>
+                <span class="base-url">http://localhost:8080</span>
+            </div>
+        </header>
+
+        <!-- Status Global -->
+        <div id="global-status" class="status-container"></div>
+        
+        <!-- Status de Autenticação -->
+        <div id="auth-status" class="auth-status-container"></div>
+        
+        <!-- Aviso sobre Extensões -->
+        <div class="extension-warning" id="extension-warning" style="display: none;">
+            <div class="warning-content">
+                <h3>⚠️ Problemas com Extensões Detectados</h3>
+                <p>Detectamos que extensões do navegador podem estar causando erros TrustedScript ou CSP.</p>
+                <p><strong>Sintomas comuns:</strong> Erros de fontes bloqueadas, scripts não executando, ou falhas no Google Login.</p>
+                <p><strong>Solução:</strong> Use a versão segura da interface que é imune a extensões.</p>
+                <a href="index-safe.html" class="safe-version-btn">🛡️ Abrir Versão Segura</a>
+                <a href="google-test.html" class="safe-version-btn">🔗 Teste Google Direto</a>
+            </div>
+        </div>
+
+        <!-- Navegação por Endpoints -->
+        <nav class="endpoint-nav">
+            <button onclick="showEndpoint('register', this)" class="endpoint-btn active">POST /auth/register</button>
+            <button onclick="showEndpoint('login', this)" class="endpoint-btn">POST /auth/login</button>
+            <button onclick="showEndpoint('google-oauth', this)" class="endpoint-btn google-btn">🔗 Google OAuth2</button>
+            <button onclick="showEndpoint('social-login', this)" class="endpoint-btn">POST /auth/social-login</button>
+            <button onclick="showEndpoint('request-otp', this)" class="endpoint-btn">POST /auth/request-otp</button>
+            <button onclick="showEndpoint('login-otp', this)" class="endpoint-btn">POST /auth/login-otp</button>
+            <button onclick="showEndpoint('test-email', this)" class="endpoint-btn">POST /test/email</button>
+        </nav>
+
+        <!-- ENDPOINT: /auth/register -->
+        <section id="register-endpoint" class="endpoint-section">
+            <div class="endpoint-header">
+                <h2>POST /auth/register</h2>
+                <span class="dto-info">DTO: UsuarioDTO</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="register-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>nome <span class="required">*</span></label>
+                            <input type="text" name="nome" required placeholder="Nome completo do usuário">
+                        </div>
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <div class="field-group">
+                            <label>senha <span class="required">*</span></label>
+                            <input type="password" name="senha" required placeholder="Senha do usuário">
+                        </div>
+                        <div class="field-group">
+                            <label>role</label>
+                            <select name="role">
+                                <option value="USUARIO">USUARIO</option>
+                                <option value="ADMIN">ADMIN</option>
+                            </select>
+                            <small>Opcional - padrão: USUARIO</small>
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="register-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="register-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/login -->
+        <section id="login-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /auth/login</h2>
+                <span class="dto-info">DTO: UsuarioDTO (apenas email e senha)</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="login-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                        </div>
+                        <div class="field-group">
+                            <label>senha <span class="required">*</span></label>
+                            <input type="password" name="senha" required placeholder="Senha do usuário">
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="login-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="login-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: Google OAuth2 Automatizado -->
+        <section id="google-oauth-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>🔗 Google OAuth2 Login Automatizado</h2>
+                <span class="dto-info">Fluxo OAuth2 nativo do Spring Security</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="oauth-panel">
+                    <div class="oauth-info">
+                        <h3>✨ Login Automatizado com Google</h3>
+                        <p>Este é o fluxo OAuth2 <strong>nativo e automatizado</strong> que utiliza as configurações do <code>application.properties</code>.</p>
+                        
+                        <div class="oauth-features">
+                            <div class="feature">
+                                <span class="feature-icon">🔐</span>
+                                <div class="feature-text">
+                                    <strong>Zero Entrada Manual</strong>
+                                    <small>Sem necessidade de copiar/colar tokens</small>
+                                </div>
+                            </div>
+                            <div class="feature">
+                                <span class="feature-icon">⚡</span>
+                                <div class="feature-text">
+                                    <strong>One-Click Experience</strong>
+                                    <small>Clique e seja redirecionado automaticamente</small>
+                                </div>
+                            </div>
+                            <div class="feature">
+                                <span class="feature-icon">🛡️</span>
+                                <div class="feature-text">
+                                    <strong>Segurança Nativa</strong>
+                                    <small>Utiliza Spring Security OAuth2</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="oauth-config">
+                            <h4>📋 Configuração Atual:</h4>
+                            <div class="config-item">
+                                <strong>Client ID:</strong> <code>750484993221-u3vv73n4d6oam38qeqb0otbdvp7dfp3i.apps.googleusercontent.com</code>
+                            </div>
+                            <div class="config-item">
+                                <strong>Redirect URI:</strong> <code>http://localhost:8080/login/oauth2/code/google</code>
+                            </div>
+                            <div class="config-item">
+                                <strong>Success URL:</strong> <code>http://localhost:8080/oauth2/success</code>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="oauth-action">
+                        <button id="google-oauth-btn" class="google-login-btn" onclick="initiateGoogleLogin()">
+                            <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google" class="google-logo">
+                            Fazer Login com Google
+                        </button>
+                        
+                        <div class="oauth-steps">
+                            <h4>🔄 Fluxo do Processo:</h4>
+                            <ol>
+                                <li>Clique no botão acima</li>
+                                <li>Será redirecionado para o Google</li>
+                                <li>Faça login na sua conta Google</li>
+                                <li>Autorize a aplicação</li>
+                                <li>Retorne automaticamente com token JWT</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="google-oauth-response" class="response-content">
+                        <p class="no-response">Clique no botão Google para iniciar o fluxo OAuth2</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/social-login -->
+        <section id="social-login-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /auth/social-login</h2>
+                <span class="dto-info">DTO: SocialLoginDTO</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="social-login-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>provider <span class="required">*</span></label>
+                            <select name="provider" required onchange="toggleSocialFields()">
+                                <option value="">Selecione o provedor</option>
+                                <option value="google">google</option>
+                                <option value="facebook">facebook</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>token <span class="required">*</span></label>
+                            <textarea name="token" required placeholder="Token do provedor OAuth2" rows="3"></textarea>
+                            <small>Para Google: ID Token do OAuth2. Para Facebook: Access Token</small>
+                        </div>
+                        
+                        <!-- Campos específicos do Facebook -->
+                        <div id="facebook-fields" style="display: none;">
+                            <div class="field-group">
+                                <label>providerId</label>
+                                <input type="text" name="providerId" placeholder="ID do usuário no Facebook">
+                            </div>
+                            <div class="field-group">
+                                <label>email</label>
+                                <input type="email" name="email" placeholder="Email do usuário">
+                            </div>
+                            <div class="field-group">
+                                <label>nome</label>
+                                <input type="text" name="nome" placeholder="Nome do usuário">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="google-helper">
+                        <h4>🔗 Obter Token Google:</h4>
+                        <p><a href="https://developers.google.com/oauthplayground/" target="_blank">OAuth2 Playground</a></p>
+                        <small>Client ID: 750484993221-u3vv73n4d6oam38qeqb0otbdvp7dfp3i.apps.googleusercontent.com</small>
+                    </div>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="social-login-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="social-login-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/request-otp -->
+        <section id="request-otp-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /auth/request-otp</h2>
+                <span class="dto-info">DTO: OTPRequestDTO</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="request-otp-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                            <small>@NotBlank @Email - Deve ser um email já cadastrado</small>
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="request-otp-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="request-otp-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /auth/login-otp -->
+        <section id="login-otp-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /auth/login-otp</h2>
+                <span class="dto-info">DTO: OTPLoginDTO</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="login-otp-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="email@exemplo.com">
+                            <small>@NotBlank @Email</small>
+                        </div>
+                        <div class="field-group">
+                            <label>token <span class="required">*</span></label>
+                            <input type="text" name="token" required placeholder="123456" maxlength="6" pattern="[0-9]{6}">
+                            <small>@NotBlank @Pattern(regexp="\\d{6}") - Exatamente 6 dígitos</small>
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="login-otp-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="login-otp-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENDPOINT: /test/email -->
+        <section id="test-email-endpoint" class="endpoint-section" style="display: none;">
+            <div class="endpoint-header">
+                <h2>POST /test/email</h2>
+                <span class="dto-info">DTO: TestEmailRequest</span>
+            </div>
+            
+            <div class="endpoint-content">
+                <div class="request-panel">
+                    <h3>Request Body</h3>
+                    <form id="test-email-form" class="endpoint-form">
+                        <div class="field-group">
+                            <label>email <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="seu-email@gmail.com">
+                            <small>Email para receber o teste de envio</small>
+                        </div>
+                        <button type="submit" class="test-btn">Testar Endpoint</button>
+                    </form>
+                    
+                    <div class="json-preview">
+                        <h4>JSON que será enviado:</h4>
+                        <pre id="test-email-json">{}</pre>
+                    </div>
+                </div>
+                
+                <div class="response-panel">
+                    <h3>Response</h3>
+                    <div id="test-email-response" class="response-content">
+                        <p class="no-response">Nenhuma resposta ainda</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Log de Requisições -->
+        <section class="log-section">
+            <div class="log-header">
+                <h3>📊 Log de Requisições</h3>
+                <button onclick="clearLog()" class="clear-btn">Limpar Log</button>
+            </div>
+            <div id="request-log" class="log-content"></div>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
